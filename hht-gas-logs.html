@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Parrish & Co. — HHT Gas Logs Quoter</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #162032;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #f59e0b;
+      --accent-2: #38bdf8;
+      --ok: #22c55e;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 110px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 14px;
+    }
+    .brand-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    h1 { font-size: 1.05rem; margin: 0; }
+    .sub { font-size: 0.78rem; color: var(--muted); }
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    select, input, button, textarea {
+      font: inherit;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      padding: 8px 10px;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    button.primary {
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+    }
+    button.ghost { background: transparent; }
+    main { max-width: 980px; margin: 14px auto; padding: 0 12px; }
+    .notice {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.84rem;
+      margin-bottom: 12px;
+    }
+    .notice summary { font-weight: 700; cursor: pointer; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 10px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #0f172a;
+      color: var(--accent-2);
+      border: 1px solid var(--border);
+      margin-bottom: 6px;
+    }
+    .sku { font-family: ui-monospace, monospace; font-size: 0.82rem; color: var(--accent); }
+    .desc { font-size: 0.92rem; margin: 4px 0; }
+    .price-line { display: flex; justify-content: space-between; align-items: baseline; }
+    .price { font-size: 1.15rem; font-weight: 700; color: var(--ok); }
+    .msrp { font-size: 0.78rem; color: var(--muted); }
+    .card-actions { display: flex; gap: 6px; align-items: center; }
+    .card-actions button { flex: 1; }
+    .drawer-bar {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      background: #0b1220;
+      border-top: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      z-index: 30;
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.7);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      max-width: 720px;
+      width: 100%;
+      max-height: 88vh;
+      overflow: auto;
+      padding: 16px;
+    }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .quote-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.88rem;
+    }
+    .export-tabs { display: flex; gap: 6px; margin: 10px 0; flex-wrap: wrap; }
+    textarea { width: 100%; min-height: 170px; font-family: ui-monospace, monospace; font-size: 0.8rem; }
+    .pill-check { display: flex; align-items: center; gap: 6px; font-size: 0.84rem; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand-row">
+      <div>
+        <h1>HHT Gas Logs Quoter</h1>
+        <div class="sub">Parrish &amp; Company • Phase 1 Mobile Tool</div>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button class="ghost" onclick="toggleHidePrices()" id="hidePriceBtn">Hide Prices</button>
+        <button class="ghost" onclick="openModal('rulesModal')">Rules &amp; Fitment</button>
+      </div>
+    </div>
+    <div class="controls">
+      <select id="tierSelect" onchange="render()">
+        <option value="BUILDER">Tier: Production Builder</option>
+        <option value="CUSTOM">Tier: Custom Builder</option>
+        <option value="HO" selected>Tier: Homeowner (H/O)</option>
+      </select>
+      <select id="tier2LabelSelect" onchange="render()">
+        <option value="addon" selected>2nd Col: Tier 2 Add-On / Install</option>
+        <option value="none">2nd Col: Hide</option>
+      </select>
+      <select id="sizeFilter" onchange="render()">
+        <option value="ALL">All Sizes</option>
+        <option value="18">18"</option>
+        <option value="24">24"</option>
+        <option value="30">30"</option>
+      </select>
+      <select id="typeFilter" onchange="render()">
+        <option value="ALL">All Types</option>
+        <option value="BURNER">Burners</option>
+        <option value="LOG">Log Sets</option>
+        <option value="PROPANE">Propane (-P)</option>
+        <option value="NG">Natural Gas (-N)</option>
+      </select>
+      <input id="searchInput" type="search" placeholder="Search SKU or log..." oninput="render()" />
+    </div>
+  </header>
+
+  <main>
+    <details class="notice" open>
+      <summary>Unknown Fireplace? 4 Measurements Required Before Sizing</summary>
+      <div style="margin-top:6px;">
+        1. Front Width &nbsp;•&nbsp; 2. Back Refractory Width &nbsp;•&nbsp; 3. Depth &nbsp;•&nbsp; 4. Height.
+        Special order HHT logs: ~2–3 week lead time (double check). Installs: M–F 8–12 or 1–5 (~5–7 days out). Glass doors must stay open when burning.
+      </div>
+    </details>
+    <div id="catalogGrid" class="grid"></div>
+  </main>
+
+  <div class="drawer-bar">
+    <div>
+      <strong id="quoteCount">0 items</strong>
+      <div class="sub" id="quoteTotal">$0.00 (before tax)</div>
+    </div>
+    <button class="primary" onclick="openQuoteModal()">Review &amp; Export</button>
+  </div>
+
+  <!-- Quote & Exports Modal -->
+  <div class="modal-backdrop" id="quoteModal">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h2 style="margin:0;font-size:1.1rem;">Quote &amp; Exports</h2>
+        <button class="ghost" onclick="closeModal('quoteModal')">Close</button>
+      </div>
+      <div class="row-2" style="margin-top:10px;">
+        <input id="jobName" placeholder="Customer / Job Name" />
+        <input id="taxRate" type="number" step="0.25" value="8.25" placeholder="Tax %" oninput="updateExport()" />
+      </div>
+      <div class="row-2" style="margin-top:8px;">
+        <input id="measFront" placeholder="1. Front Width (in)" oninput="updateExport()" />
+        <input id="measBack" placeholder="2. Back Width (in)" oninput="updateExport()" />
+        <input id="measDepth" placeholder="3. Depth (in)" oninput="updateExport()" />
+        <input id="measHeight" placeholder="4. Height (in)" oninput="updateExport()" />
+      </div>
+      <label class="pill-check">
+        <input type="checkbox" id="removeExisting" onchange="updateExport()" />
+        Add existing log removal fee (+$75.00)
+      </label>
+      <div id="quoteItems" style="margin-top:10px;"></div>
+
+      <div class="export-tabs">
+        <button onclick="setExportMode('outlook')">Outlook Email</button>
+        <button onclick="setExportMode('asana')">Asana Task</button>
+        <button onclick="setExportMode('netsuite')">NetSuite CSV</button>
+      </div>
+      <textarea id="exportBox" readonly></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+        <button class="primary" onclick="copyExport()">Copy Text</button>
+        <button onclick="openMailto()">Open in Outlook</button>
+        <button onclick="downloadCSV()">Download CSV</button>
+        <button class="ghost" onclick="clearQuote()">Clear Quote</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rules Modal -->
+  <div class="modal-backdrop" id="rulesModal">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h2 style="margin:0;font-size:1.1rem;">Showroom Notes &amp; Rules</h2>
+        <button class="ghost" onclick="closeModal('rulesModal')">Close</button>
+      </div>
+      <ul style="line-height:1.6;font-size:0.9rem;padding-left:18px;">
+        <li>Tax is not included—add tax to the gas log kit.</li>
+        <li>Unknown fireplace model: get Front Width, Back Refractory Width, Depth, and Height.</li>
+        <li>All HHT logs are special order (~2–3 week lead time; double-check). Some Supreme logs may be in stock—verify with FP Dept.</li>
+        <li>Give ticket to Install Dept to schedule directly (M–F, AM 8–12 or PM 1–5, ~5–7 days out).</li>
+        <li>Glass doors must remain open when burning. IPI uses (2) D-cell batteries (included).</li>
+        <li>Existing log removal: +$75.</li>
+      </ul>
+    </div>
+  </div>
+
+  <script>
+    const ITEMS = [
+      // 18" 2-Tier Stadium
+      { sku: "2TR-IPI-R18-P", kind: "BURNER", fuel: "PROPANE", size: 18, tierGroup: "2-Tier Stadium 18\"", desc: "2 Tier Stadium Vented Burner - 18\" IPI Ignition w/Remote Propane", msrp: 1469, BUILDER: 1010, CUSTOM: 1094, HO: 1193, t2: { BUILDER: 149, CUSTOM: 175, HO: 215 } },
+      { sku: "2TR-IPI-R18-N", kind: "BURNER", fuel: "NG", size: 18, tierGroup: "2-Tier Stadium 18\"", desc: "2 Tier Stadium Vented Burner - 18\" IPI Ignition w/Remote Natural Gas", msrp: 1469, BUILDER: 1010, CUSTOM: 1094, HO: 1193, t2: { BUILDER: 149, CUSTOM: 175, HO: 215 } },
+      { sku: "2TR-BRCH18", kind: "LOG", fuel: "BOTH", size: 18, tierGroup: "2-Tier Stadium 18\"", desc: "18\" 2-Tier Grand Birch cement log set", msrp: 389, BUILDER: 267, CUSTOM: 290, HO: 316 },
+      { sku: "2TR-GO18", kind: "LOG", fuel: "BOTH", size: 18, tierGroup: "2-Tier Stadium 18\"", desc: "18\" 2-Tier Grand Oaks cement log set", msrp: 389, BUILDER: 267, CUSTOM: 290, HO: 316 },
+      { sku: "2TR-OAK18", kind: "LOG", fuel: "BOTH", size: 18, tierGroup: "2-Tier Stadium 18\"", desc: "18\" 2-Tier Heritage Oak cement log set", msrp: 389, BUILDER: 267, CUSTOM: 290, HO: 316 },
+
+      // 24" 2-Tier Stadium
+      { sku: "2TR-IPI-R24-P", kind: "BURNER", fuel: "PROPANE", size: 24, tierGroup: "2-Tier Stadium 24\"", desc: "2 Tier Stadium Vented Burner - 24\" IPI Ignition w/Remote Propane", msrp: 1549, BUILDER: 1065, CUSTOM: 1153, HO: 1258, t2: { BUILDER: 149, CUSTOM: 175, HO: 215 } },
+      { sku: "2TR-IPI-R24-N", kind: "BURNER", fuel: "NG", size: 24, tierGroup: "2-Tier Stadium 24\"", desc: "2 Tier Stadium Vented Burner - 24\" IPI Ignition w/Remote Natural Gas", msrp: 1549, BUILDER: 1065, CUSTOM: 1153, HO: 1258, t2: { BUILDER: 149, CUSTOM: 175, HO: 215 } },
+      { sku: "2TR-BRCH24", kind: "LOG", fuel: "BOTH", size: 24, tierGroup: "2-Tier Stadium 24\"", desc: "24\" 2-Tier Grand Birch cement log set", msrp: 479, BUILDER: 329, CUSTOM: 357, HO: 389 },
+      { sku: "2TR-GO24", kind: "LOG", fuel: "BOTH", size: 24, tierGroup: "2-Tier Stadium 24\"", desc: "24\" 2-Tier Grand Oaks cement log set", msrp: 479, BUILDER: 329, CUSTOM: 357, HO: 389 },
+      { sku: "2TR-OAK24", kind: "LOG", fuel: "BOTH", size: 24, tierGroup: "2-Tier Stadium 24\"", desc: "24\" 2-Tier Heritage Oak cement log set", msrp: 479, BUILDER: 329, CUSTOM: 357, HO: 389 },
+
+      // 30" 2-Tier Stadium
+      { sku: "2TR-IPI-R30-P", kind: "BURNER", fuel: "PROPANE", size: 30, tierGroup: "2-Tier Stadium 30\"", desc: "2 Tier Stadium Vented Burner - 30\" IPI Ignition w/Remote Propane", msrp: 1599, BUILDER: 1099, CUSTOM: 1191, HO: 1299, t2: { BUILDER: 149, CUSTOM: 175, HO: 215 } },
+      { sku: "2TR-IPI-R30-N", kind: "BURNER", fuel: "NG", size: 30, tierGroup: "2-Tier Stadium 30\"", desc: "2 Tier Stadium Vented Burner - 30\" IPI Ignition w/Remote Natural Gas", msrp: 1599, BUILDER: 1099, CUSTOM: 1191, HO: 1299, t2: { BUILDER: 149, CUSTOM: 175, HO: 215 } },
+      { sku: "2TR-BRCH30", kind: "LOG", fuel: "BOTH", size: 30, tierGroup: "2-Tier Stadium 30\"", desc: "30\" 2-Tier Grand Birch cement log set", msrp: 569, BUILDER: 391, CUSTOM: 424, HO: 462 },
+      { sku: "2TR-GO30", kind: "LOG", fuel: "BOTH", size: 30, tierGroup: "2-Tier Stadium 30\"", desc: "30\" 2-Tier Grand Oaks cement log set", msrp: 569, BUILDER: 391, CUSTOM: 424, HO: 462 },
+      { sku: "2TR-OAK30", kind: "LOG", fuel: "BOTH", size: 30, tierGroup: "2-Tier Stadium 30\"", desc: "30\" 2-Tier Heritage Oak cement log set", msrp: 569, BUILDER: 391, CUSTOM: 424, HO: 462 },
+
+      // 18" 3-Tier Stadium
+      { sku: "3TR-IPI-R18-P", kind: "BURNER", fuel: "PROPANE", size: 18, tierGroup: "3-Tier Stadium 18\"", desc: "3 Tier Stadium Vented Burner - 18\" IPI w/Remote Propane", msrp: 1619, BUILDER: 1113, CUSTOM: 1205, HO: 1315, t2: { BUILDER: 149, CUSTOM: 175, HO: 215 } },
+      { sku: "3TR-IPI-R18-N", kind: "BURNER", fuel: "NG", size: 18, tierGroup: "3-Tier Stadium 18\"", desc: "3 Tier Stadium Vented Burner - 18\" IPI w/Remote Natural Gas", msrp: 1619, BUILDER: 1113, CUSTOM: 1205, HO: 1315, t2: { BUILDER: 149, CUSTOM: 175, HO: 215 } },
+      { sku: "3TR-BRCH18", kind: "LOG", fuel: "BOTH", size: 18, tierGroup: "3-Tier Stadium 18\"", desc: "18\" 3-Tier Grand Birch cement log set", msrp: 639, BUILDER: 439, CUSTOM: 476, HO: 519 },
+      { sku: "3TR-GO18", kind: "LOG", fuel: "BOTH", size: 18, tierGroup: "3-Tier Stadium 18\"", desc: "18\" 3-Tier Grand Oaks cement log set", msrp: 639, BUILDER: 439, CUSTOM: 476, HO: 519 },
+      { sku: "3TR-OAK18", kind: "LOG", fuel: "BOTH", size: 18, tierGroup: "3-Tier Stadium 18\"", desc: "18\" 3-Tier Heritage Oak cement log set", msrp: 639, BUILDER: 439, CUSTOM: 476, HO: 519 }
+    ];
+
+    let cart = {}; // sku -> qty
+    let hidePrices = false;
+    let exportMode = "outlook";
+
+    const fmt = (n) => "$" + Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    function toggleHidePrices() {
+      hidePrices = !hidePrices;
+      document.getElementById("hidePriceBtn").textContent = hidePrices ? "Show Prices" : "Hide Prices";
+      render();
+    }
+
+    function addItem(sku) {
+      cart[sku] = (cart[sku] || 0) + 1;
+      renderDrawer();
+    }
+
+    function changeQty(sku, delta) {
+      cart[sku] = (cart[sku] || 0) + delta;
+      if (cart[sku] <= 0) delete cart[sku];
+      renderDrawer();
+      renderQuoteItems();
+      updateExport();
+    }
+
+    function clearQuote() {
+      cart = {};
+      renderDrawer();
+      renderQuoteItems();
+      updateExport();
+    }
+
+    function getSubtotal(tier) {
+      return Object.entries(cart).reduce((sum, [sku, qty]) => {
+        const item = ITEMS.find(i => i.sku === sku);
+        return sum + (item ? item[tier] * qty : 0);
+      }, 0);
+    }
+
+    function renderDrawer() {
+      const tier = document.getElementById("tierSelect").value;
+      const count = Object.values(cart).reduce((a, b) => a + b, 0);
+      const sub = getSubtotal(tier);
+      document.getElementById("quoteCount").textContent = `${count} item${count === 1 ? "" : "s"}`;
+      document.getElementById("quoteTotal").textContent = hidePrices ? "Prices hidden" : `${fmt(sub)} (before tax)`;
+    }
+
+    function render() {
+      const tier = document.getElementById("tierSelect").value;
+      const tier2Mode = document.getElementById("tier2LabelSelect").value;
+      const size = document.getElementById("sizeFilter").value;
+      const type = document.getElementById("typeFilter").value;
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+
+      const filtered = ITEMS.filter(item => {
+        if (size !== "ALL" && String(item.size) !== size) return false;
+        if (type === "BURNER" && item.kind !== "BURNER") return false;
+        if (type === "LOG" && item.kind !== "LOG") return false;
+        if (type === "PROPANE" && item.fuel !== "PROPANE") return false;
+        if (type === "NG" && item.fuel !== "NG") return false;
+        if (q && !item.sku.toLowerCase().includes(q) && !item.desc.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      const grid = document.getElementById("catalogGrid");
+      grid.innerHTML = filtered.map(item => {
+        const t2Text = (tier2Mode === "addon" && item.t2)
+          ? `<div class="sub">Col 2 (${tier}): ${fmt(item.t2[tier])}</div>`
+          : "";
+        return `
+          <div class="card">
+            <div>
+              <span class="badge">${item.tierGroup} • ${item.kind}</span>
+              <div class="sku">${item.sku}</div>
+              <div class="desc">${item.desc}</div>
+              ${t2Text}
+            </div>
+            <div>
+              <div class="price-line">
+                <span class="price">${hidePrices ? "Hidden" : fmt(item[tier])}</span>
+                <span class="msrp">${hidePrices ? "" : "MSRP $" + item.msrp}</span>
+              </div>
+              <div class="card-actions" style="margin-top:8px;">
+                <button class="primary" onclick="addItem('${item.sku}')">+ Add to Quote</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("") || `<div class="sub">No matching items.</div>`;
+      renderDrawer();
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add("open"); }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+    function openQuoteModal() {
+      renderQuoteItems();
+      updateExport();
+      openModal("quoteModal");
+    }
+
+    function renderQuoteItems() {
+      const tier = document.getElementById("tierSelect").value;
+      const entries = Object.entries(cart);
+      const el = document.getElementById("quoteItems");
+      if (!entries.length) {
+        el.innerHTML = `<div class="sub">No items added yet.</div>`;
+        return;
+      }
+      el.innerHTML = entries.map(([sku, qty]) => {
+        const item = ITEMS.find(i => i.sku === sku);
+        return `
+          <div class="quote-item">
+            <div>
+              <strong>${item.sku}</strong> — ${item.desc}
+              <div class="sub">${hidePrices ? "" : fmt(item[tier]) + " each"}</div>
+            </div>
+            <div style="display:flex;gap:4px;align-items:center;">
+              <button onclick="changeQty('${sku}', -1)">-</button>
+              <span>${qty}</span>
+              <button onclick="changeQty('${sku}', 1)">+</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function setExportMode(mode) { exportMode = mode; updateExport(); }
+
+    function buildSummary() {
+      const tier = document.getElementById("tierSelect").value;
+      const job = document.getElementById("jobName").value.trim() || "Untitled Job";
+      const taxPct = parseFloat(document.getElementById("taxRate").value || "0");
+      const removeFee = document.getElementById("removeExisting").checked ? 75 : 0;
+      const meas = [
+        document.getElementById("measFront").value,
+        document.getElementById("measBack").value,
+        document.getElementById("measDepth").value,
+        document.getElementById("measHeight").value
+      ];
+      const lines = Object.entries(cart).map(([sku, qty]) => {
+        const item = ITEMS.find(i => i.sku === sku);
+        return { item, qty, lineTotal: item[tier] * qty };
+      });
+      const sub = lines.reduce((s, x) => s + x.lineTotal, 0) + removeFee;
+      const tax = sub * (taxPct / 100);
+      return { tier, job, taxPct, removeFee, meas, lines, sub, tax, total: sub + tax };
+    }
+
+    function updateExport() {
+      const d = buildSummary();
+      const measLine = `Measurements (F/B/D/H): ${d.meas.map(v => v || "—").join(" / ")}`;
+      const itemLines = d.lines.map(x => `- ${x.qty}x ${x.item.sku} | ${x.item.desc} | ${fmt(x.lineTotal)}`).join("\n");
+      const feeLine = d.removeFee ? `- 1x Existing Log Removal Fee | ${fmt(d.removeFee)}\n` : "";
+
+      if (exportMode === "outlook") {
+        document.getElementById("exportBox").value =
+`Subject: HHT Gas Log Quote - ${d.job} (${d.tier})
+
+Hi,
+
+Here is the Hearth & Home Technologies gas log quote for ${d.job} (${d.tier} pricing):
+
+${itemLines || "(No items selected)"}
+${feeLine}
+${measLine}
+Subtotal: ${fmt(d.sub)}
+Est. Tax (${d.taxPct}%): ${fmt(d.tax)}
+Total: ${fmt(d.total)}
+
+Notes: Special order HHT logs (~2-3 wk lead time, double check). Installs M-F 8-12 or 1-5 (~5-7 days out). Glass doors must stay open when burning.`;
+      } else if (exportMode === "asana") {
+        document.getElementById("exportBox").value =
+`[GAS LOG JOB CHECK] ${d.job}
+Tier: ${d.tier}
+${measLine}
+Existing Log Removal: ${d.removeFee ? "YES (+$75)" : "No"}
+Items:
+${itemLines || "- None"}
+Subtotal: ${fmt(d.sub)} | Tax Est.: ${fmt(d.tax)} | Total: ${fmt(d.total)}
+Install Ticket: Route to Install Dept (M-F 8-12 / 1-5, ~5-7 days out).`;
+      } else {
+        const rows = ["Item,Qty,Description,UnitPrice,LineTotal"];
+        d.lines.forEach(x => rows.push(`${x.item.sku},${x.qty},"${x.item.desc}",${x.item[d.tier]},${x.lineTotal}`));
+        if (d.removeFee) rows.push(`LOG-REMOVE,1,"Existing log removal fee",75,75`);
+        document.getElementById("exportBox").value = rows.join("\n");
+      }
+    }
+
+    function copyExport() {
+      const box = document.getElementById("exportBox");
+      box.select();
+      navigator.clipboard?.writeText(box.value);
+    }
+
+    function openMailto() {
+      const d = buildSummary();
+      const subject = encodeURIComponent(`HHT Gas Log Quote - ${d.job}`);
+      const body = encodeURIComponent(document.getElementById("exportBox").value);
+      window.location.href = `mailto:?subject=${subject}&body=${body}`;
+    }
+
+    function downloadCSV() {
+      setExportMode("netsuite");
+      const blob = new Blob([document.getElementById("exportBox").value], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "hht-gas-logs-netsuite.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    render();
+  </script>
+</body>
+</html>
